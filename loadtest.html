@@ -31,9 +31,17 @@
   #url{direction:ltr; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:14.5px}
   .row{display:flex; gap:10px; align-items:flex-end}
   .row .grow{flex:1}
-  .row .num{width:96px}
+  .row .num{width:110px}
+  .seg{display:flex; gap:8px}
+  .seg button{
+    flex:1; border:1px solid var(--line); background:#0e1626; color:var(--dim);
+    border-radius:11px; padding:11px 0; font-size:16px; font-weight:600; font-family:inherit;
+    cursor:pointer; font-variant-numeric:tabular-nums;
+  }
+  .seg button.on{background:#16294a; border-color:var(--acc); color:#fff}
+  .seg button:disabled{opacity:.55}
   .btn{
-    display:block; width:100%; margin-top:14px; border:0; border-radius:13px;
+    display:block; width:100%; margin-top:16px; border:0; border-radius:13px;
     padding:15px 16px; font-size:17px; font-weight:700; font-family:inherit;
     background:var(--acc); color:#fff; cursor:pointer;
   }
@@ -67,8 +75,17 @@
 
     <div class="row" style="margin-top:12px">
       <div class="grow">
-        <label for="count">عدد الطلبات (١ إلى ١٠٠)</label>
-        <input id="count" type="number" value="50" min="1" max="100" step="1" inputmode="numeric">
+        <label for="count">عدد الطلبات (١ إلى ١٠٠٠)</label>
+        <input id="count" type="number" value="200" min="1" max="1000" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <label>كام طلب في نفس الوقت؟</label>
+      <div class="seg" id="conc">
+        <button type="button" data-v="1">1</button>
+        <button type="button" data-v="4" class="on">4</button>
+        <button type="button" data-v="10">10</button>
       </div>
     </div>
 
@@ -91,8 +108,10 @@
   </div>
 
   <div class="note">
-    <b>اقرأ ده الأول:</b> الاختبار ده بيتبعت من موبايل واحد على شبكة الموبايل، يعني ده مش اختبار حِمل حقيقي ومش هيوقّع أي موقع.
-    استخدمه بس على موقع بتاعك أو معاك إذن من صاحبه.
+    <b>اقرأ ده الأول:</b> الاختبار ده كله بيطلع من موبايل واحد على شبكة واحدة.
+    ألف طلب من موبايل واحد بيوريك إذا الموقع بيرد كويس لما يتطلب منه كتير، وأبطأ رد عنده، وأي أخطاء بترجع منه.
+    بس ده مش اختبار حِمل حقيقي: مش ألف مستخدم ولا شبكات مختلفة، والسفاري نفسه بيفتح حوالي ٦ اتصالات بس في نفس الوقت،
+    فاختيار ١٠ بيقرب من ٦ في الواقع. استخدمه على موقع بتاعك أو معاك إذن من صاحبه.
   </div>
 
   <div class="note" id="corsNote" style="display:none">
@@ -105,12 +124,12 @@
 
 <script>
 (function(){
-  var CONC = 4;            // توازي منخفض
-  var MAX = 100;
+  var MAX = 1000;          // أقصى عدد طلبات
   var TIMEOUT = 15000;     // 15 ث لكل طلب
+  var conc = 4;            // كام طلب في نفس الوقت
 
   var $ = function(id){ return document.getElementById(id); };
-  var urlEl = $('url'), countEl = $('count'), goEl = $('go');
+  var urlEl = $('url'), countEl = $('count'), goEl = $('go'), concEl = $('conc');
   var el = {sent:$('sent'), done:$('done'), avg:$('avg'), slow:$('slow'), fail:$('fail'), ok:$('ok'),
             fill:$('fill'), prog:$('prog'), clock:$('clock'), codes:$('codes'), result:$('result'), cors:$('corsNote')};
 
@@ -132,6 +151,11 @@
     if (!isFinite(n) || n < 1) n = 1;
     if (n > MAX) n = MAX;
     return n;
+  }
+  function setBusy(b){
+    urlEl.disabled = b;
+    countEl.disabled = b;
+    Array.prototype.forEach.call(concEl.querySelectorAll('button'), function(x){ x.disabled = b; });
   }
 
   function paint(){
@@ -172,7 +196,7 @@
     else opts.mode = 'no-cors';
     if (ctrl) opts.signal = ctrl.signal;
 
-    var p = new Promise(function(resolve){
+    return new Promise(function(resolve){
       if (ctrl) to = setTimeout(function(){
         try { ctrl.abort(); } catch(e){}
         resolve({ kind:'slow', ms: performance.now() - t0, status:0 });
@@ -199,7 +223,6 @@
         resolve({ kind:'net', ms: performance.now() - t0, status:0, err: err && err.name });
       });
     });
-    return p;
   }
 
   function probe(url){
@@ -208,7 +231,7 @@
     var opts = { mode:'cors', cache:'no-store', credentials:'omit' };
     if (ctrl) opts.signal = ctrl.signal;
     var to = setTimeout(function(){ try{ ctrl && ctrl.abort(); }catch(e){} }, 8000);
-    return fetch(url, opts).then(function(res){
+    return fetch(url, opts).then(function(){
       clearTimeout(to);
       return 'cors';
     }).catch(function(){
@@ -224,12 +247,11 @@
     goEl.disabled = false;
     goEl.textContent = 'ابدأ من جديد';
     goEl.classList.remove('stop');
-    urlEl.disabled = false;
-    countEl.disabled = false;
+    setBusy(false);
     paint();
     var secs = ((performance.now() - S.t0) / 1000).toFixed(1);
     var txt = (reason === 'stopped' ? 'وقفت الاختبار. ' : 'خلص الاختبار. ');
-    txt += S.done + ' طلب خلص في ' + secs + ' ثانية، متوسط ' +
+    txt += S.done + ' طلب بـ' + S.conc + ' في نفس الوقت خلصوا في ' + secs + ' ثانية، متوسط ' +
       (S.done ? Math.round(S.sum / S.done) + ' م.ث' : '—') +
       '، أبطأ ' + (S.done ? Math.round(S.max) + ' م.ث' : '—') +
       '، فشل ' + S.fail + '.';
@@ -251,15 +273,14 @@
 
     goEl.disabled = true;
     goEl.textContent = 'بيجهّز…';
-    urlEl.disabled = true;
-    countEl.disabled = true;
+    setBusy(true);
     el.result.style.display = 'none';
     el.codes.innerHTML = '';
     el.cors.style.display = 'none';
     el.prog.textContent = 'بيجرّب الاتصال…';
     el.fill.style.width = '0%';
 
-    S = { running:true, sent:0, done:0, ok:0, fail:0, sum:0, max:0, codes:{}, target:target, t0:performance.now(), mode:'cors', aborted:false };
+    S = { running:true, sent:0, done:0, ok:0, fail:0, sum:0, max:0, codes:{}, target:target, t0:performance.now(), mode:'cors', aborted:false, conc:conc };
     paint();
 
     probe(url).then(function(mode){
@@ -270,7 +291,7 @@
       goEl.classList.add('stop');
       timer = setInterval(paint, 120);
 
-      var n = Math.min(CONC, target);
+      var n = Math.min(conc, target);
       var jobs = [];
       for (var i = 0; i < n; i++) jobs.push(worker(url));
       Promise.all(jobs).then(function(){
@@ -303,6 +324,15 @@
     }
     return step();
   }
+
+  concEl.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button[data-v]') : null;
+    if (!b || b.disabled) return;
+    conc = parseInt(b.getAttribute('data-v'), 10) || 4;
+    Array.prototype.forEach.call(concEl.querySelectorAll('button'), function(x){
+      x.classList.toggle('on', x === b);
+    });
+  });
 
   goEl.addEventListener('click', function(){
     if (S && S.running){ S.aborted = true; goEl.disabled = true; goEl.textContent = 'بيوقف…'; el.prog.textContent = 'بيوقف…'; return; }
