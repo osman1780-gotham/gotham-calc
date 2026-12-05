@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>اختبار سريع للموقع</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#141d2e; --line:#243247; --txt:#eaf0f8; --dim:#93a3ba;
+    --ok:#37d399; --bad:#ff6b6b; --acc:#4c8dff; --warn:#ffc861;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+    font-size:16px; line-height:1.6; padding:18px 14px 40px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:520px; margin:0 auto}
+  h1{font-size:22px; margin:0 0 4px; font-weight:700; letter-spacing:-.2px}
+  .sub{color:var(--dim); font-size:13.5px; margin:0 0 18px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:14px}
+  label{display:block; font-size:13px; color:var(--dim); margin:0 0 6px}
+  input[type=url],input[type=number]{
+    width:100%; background:#0e1626; color:var(--txt); border:1px solid var(--line);
+    border-radius:11px; padding:12px 12px; font-size:16px; font-family:inherit; outline:none;
+  }
+  input:focus{border-color:var(--acc)}
+  #url{direction:ltr; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:14.5px}
+  .row{display:flex; gap:10px; align-items:flex-end}
+  .row .grow{flex:1}
+  .row .num{width:96px}
+  .btn{
+    display:block; width:100%; margin-top:14px; border:0; border-radius:13px;
+    padding:15px 16px; font-size:17px; font-weight:700; font-family:inherit;
+    background:var(--acc); color:#fff; cursor:pointer;
+  }
+  .btn:disabled{opacity:.6}
+  .btn.stop{background:#7a2230}
+  .bar{height:9px; border-radius:99px; background:#0e1626; overflow:hidden; margin:14px 0 4px; border:1px solid var(--line)}
+  .bar > i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#4c8dff,#37d399); transition:width .18s linear}
+  .meta{display:flex; justify-content:space-between; font-size:12px; color:var(--dim); margin-top:6px}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:12px}
+  .stat{background:#0e1626; border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+  .stat .k{font-size:12px; color:var(--dim); margin-bottom:2px}
+  .stat .v{font-size:21px; font-weight:700; font-variant-numeric:tabular-nums; direction:ltr; text-align:right}
+  .stat .v small{font-size:12px; font-weight:500; color:var(--dim)}
+  .v.ok{color:var(--ok)} .v.bad{color:var(--bad)}
+  .codes{font-size:12.5px; color:var(--dim); margin-top:10px; direction:ltr; text-align:left; word-break:break-all}
+  .codes b{color:var(--txt); font-weight:600}
+  .note{font-size:12.5px; color:var(--dim); background:#101a2b; border:1px solid var(--line); border-radius:12px; padding:11px 13px; margin-top:12px}
+  .note b{color:var(--warn); font-weight:700}
+  .result{margin-top:12px; font-size:14px; background:#10241d; border:1px solid #1e5c46; border-radius:12px; padding:11px 13px; color:#c9f7e4; display:none}
+  .foot{font-size:11.5px; color:#5f6f86; text-align:center; margin-top:18px; line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>اختبار سريع للموقع</h1>
+  <p class="sub">بيبعت طلبات من متصفح موبايلك ويوريك النتيجة على طول</p>
+
+  <div class="card">
+    <label for="url">لينك الموقع</label>
+    <input id="url" type="url" value="https://tansip.vercel.app/" placeholder="https://example.com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+    <div class="row" style="margin-top:12px">
+      <div class="grow">
+        <label for="count">عدد الطلبات (١ إلى ١٠٠)</label>
+        <input id="count" type="number" value="50" min="1" max="100" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <button class="btn" id="go" type="button">ابدأ الاختبار</button>
+
+    <div class="bar"><i id="fill"></i></div>
+    <div class="meta"><span id="prog">جاهز</span><span id="clock">0.0 ث</span></div>
+
+    <div class="grid">
+      <div class="stat"><div class="k">طلبات اتبعتت</div><div class="v" id="sent">0</div></div>
+      <div class="stat"><div class="k">طلبات خلصت</div><div class="v" id="done">0</div></div>
+      <div class="stat"><div class="k">متوسط زمن الرد</div><div class="v" id="avg">—</div></div>
+      <div class="stat"><div class="k">أبطأ رد</div><div class="v" id="slow">—</div></div>
+      <div class="stat"><div class="k">فشل</div><div class="v bad" id="fail">0</div></div>
+      <div class="stat"><div class="k">نجح</div><div class="v ok" id="ok">0</div></div>
+    </div>
+
+    <div class="codes" id="codes"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <div class="note">
+    <b>اقرأ ده الأول:</b> الاختبار ده بيتبعت من موبايل واحد على شبكة الموبايل، يعني ده مش اختبار حِمل حقيقي ومش هيوقّع أي موقع.
+    استخدمه بس على موقع بتاعك أو معاك إذن من صاحبه.
+  </div>
+
+  <div class="note" id="corsNote" style="display:none">
+    الموقع ده مش سامح للمتصفح يقرأ ردّه (حماية CORS)، فالصفحة بتعرف إن الطلب وصل وخلّص ومش بتعرف كود الحالة
+    (٢٠٠ ولا ٥٠٠). كمان المتصفح بيخزّن الطلبات المتكررة، فالأرقام تقريبية.
+  </div>
+
+  <p class="foot">كل حاجة بتتحسب جوه المتصفح على جهازك، مفيش أي حاجة بتتبعت لسيرفر تاني.</p>
+</div>
+
+<script>
+(function(){
+  var CONC = 4;            // توازي منخفض
+  var MAX = 100;
+  var TIMEOUT = 15000;     // 15 ث لكل طلب
+
+  var $ = function(id){ return document.getElementById(id); };
+  var urlEl = $('url'), countEl = $('count'), goEl = $('go');
+  var el = {sent:$('sent'), done:$('done'), avg:$('avg'), slow:$('slow'), fail:$('fail'), ok:$('ok'),
+            fill:$('fill'), prog:$('prog'), clock:$('clock'), codes:$('codes'), result:$('result'), cors:$('corsNote')};
+
+  var S = null, timer = null;
+
+  function fmt(ms){
+    if (ms === null || ms === undefined || !isFinite(ms)) return '—';
+    if (ms < 1000) return Math.round(ms) + ' <small>م.ث</small>';
+    return (ms/1000).toFixed(2) + ' <small>ث</small>';
+  }
+  function normalize(u){
+    u = (u || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    return u;
+  }
+  function clampCount(n){
+    n = parseInt(n, 10);
+    if (!isFinite(n) || n < 1) n = 1;
+    if (n > MAX) n = MAX;
+    return n;
+  }
+
+  function paint(){
+    if (!S) return;
+    el.sent.textContent = S.sent;
+    el.done.textContent = S.done;
+    el.ok.textContent = S.ok;
+    el.fail.textContent = S.fail;
+    el.avg.innerHTML = S.done ? fmt(S.sum / S.done) : '—';
+    el.slow.innerHTML = S.done ? fmt(S.max) : '—';
+    var pct = S.target ? Math.min(100, (S.done / S.target) * 100) : 0;
+    el.fill.style.width = pct.toFixed(1) + '%';
+    el.prog.textContent = S.done + ' من ' + S.target;
+    el.clock.textContent = ((performance.now() - S.t0) / 1000).toFixed(1) + ' ث';
+
+    var keys = Object.keys(S.codes);
+    if (keys.length){
+      keys.sort();
+      var parts = keys.map(function(k){
+        var c = S.codes[k];
+        var label = (k === 'net') ? 'مفيش رد' : (k === 'slow' ? 'اتأخر' : 'HTTP ' + k);
+        return label + ': <b>' + c + '</b>';
+      });
+      el.codes.innerHTML = parts.join(' &nbsp;·&nbsp; ');
+    } else {
+      el.codes.innerHTML = '';
+    }
+  }
+
+  function req(url, mode){
+    var sep = url.indexOf('?') === -1 ? '?' : (url.slice(-1) === '?' || url.slice(-1) === '&' ? '' : '&');
+    var full = url + sep + '_t=' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var to = null;
+    var t0 = performance.now();
+    var opts = { cache:'no-store', redirect:'follow', credentials:'omit' };
+    if (mode === 'cors') opts.mode = 'cors';
+    else opts.mode = 'no-cors';
+    if (ctrl) opts.signal = ctrl.signal;
+
+    var p = new Promise(function(resolve){
+      if (ctrl) to = setTimeout(function(){
+        try { ctrl.abort(); } catch(e){}
+        resolve({ kind:'slow', ms: performance.now() - t0, status:0 });
+      }, TIMEOUT);
+
+      fetch(full, opts).then(function(res){
+        var headersAt = performance.now() - t0;
+        if (mode === 'no-cors'){
+          // رد معتم: مش بنقدر نقرا الحالة ولا الجسم
+          if (to) clearTimeout(to);
+          resolve({ kind:'opaque', ms: headersAt, status:0 });
+          return;
+        }
+        // نقرا الجسم كامل عشان الزمن يبقى زمن الرد الكامل
+        res.arrayBuffer().then(function(){
+          if (to) clearTimeout(to);
+          resolve({ kind: res.status < 400 ? 'ok' : 'http', ms: performance.now() - t0, status: res.status });
+        }).catch(function(){
+          if (to) clearTimeout(to);
+          resolve({ kind: res.status < 400 ? 'ok' : 'http', ms: headersAt, status: res.status });
+        });
+      }).catch(function(err){
+        if (to) clearTimeout(to);
+        resolve({ kind:'net', ms: performance.now() - t0, status:0, err: err && err.name });
+      });
+    });
+    return p;
+  }
+
+  function probe(url){
+    // نجرب CORS مرة واحدة: لو مقفول، باقي الاختبار يشتغل no-cors
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var opts = { mode:'cors', cache:'no-store', credentials:'omit' };
+    if (ctrl) opts.signal = ctrl.signal;
+    var to = setTimeout(function(){ try{ ctrl && ctrl.abort(); }catch(e){} }, 8000);
+    return fetch(url, opts).then(function(res){
+      clearTimeout(to);
+      return 'cors';
+    }).catch(function(){
+      clearTimeout(to);
+      return 'nocors';
+    });
+  }
+
+  function finish(reason){
+    S.running = false;
+    clearInterval(timer);
+    timer = null;
+    goEl.disabled = false;
+    goEl.textContent = 'ابدأ من جديد';
+    goEl.classList.remove('stop');
+    urlEl.disabled = false;
+    countEl.disabled = false;
+    paint();
+    var secs = ((performance.now() - S.t0) / 1000).toFixed(1);
+    var txt = (reason === 'stopped' ? 'وقفت الاختبار. ' : 'خلص الاختبار. ');
+    txt += S.done + ' طلب خلص في ' + secs + ' ثانية، متوسط ' +
+      (S.done ? Math.round(S.sum / S.done) + ' م.ث' : '—') +
+      '، أبطأ ' + (S.done ? Math.round(S.max) + ' م.ث' : '—') +
+      '، فشل ' + S.fail + '.';
+    el.result.textContent = txt;
+    el.result.style.display = 'block';
+    el.prog.textContent = 'خلص';
+    if (S.mode === 'nocors') el.cors.style.display = 'block';
+  }
+
+  function start(){
+    var url = normalize(urlEl.value);
+    if (!url || !/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)){
+      el.prog.textContent = 'اللينك مش صح';
+      urlEl.focus();
+      return;
+    }
+    var target = clampCount(countEl.value);
+    countEl.value = target;
+
+    goEl.disabled = true;
+    goEl.textContent = 'بيجهّز…';
+    urlEl.disabled = true;
+    countEl.disabled = true;
+    el.result.style.display = 'none';
+    el.codes.innerHTML = '';
+    el.cors.style.display = 'none';
+    el.prog.textContent = 'بيجرّب الاتصال…';
+    el.fill.style.width = '0%';
+
+    S = { running:true, sent:0, done:0, ok:0, fail:0, sum:0, max:0, codes:{}, target:target, t0:performance.now(), mode:'cors', aborted:false };
+    paint();
+
+    probe(url).then(function(mode){
+      S.mode = mode;
+      S.t0 = performance.now();
+      goEl.disabled = false;
+      goEl.textContent = 'إيقاف';
+      goEl.classList.add('stop');
+      timer = setInterval(paint, 120);
+
+      var n = Math.min(CONC, target);
+      var jobs = [];
+      for (var i = 0; i < n; i++) jobs.push(worker(url));
+      Promise.all(jobs).then(function(){
+        finish(S.aborted ? 'stopped' : 'done');
+      });
+    });
+  }
+
+  function worker(url){
+    function step(){
+      if (S.aborted || S.sent >= S.target) return Promise.resolve();
+      S.sent++;
+      paint();
+      return req(url, S.mode).then(function(r){
+        S.done++;
+        if (r.kind === 'ok' || r.kind === 'opaque'){
+          S.ok++;
+        } else {
+          S.fail++;
+          var key = r.kind === 'http' ? String(r.status) : r.kind;
+          S.codes[key] = (S.codes[key] || 0) + 1;
+        }
+        if (isFinite(r.ms)){
+          S.sum += r.ms;
+          if (r.ms > S.max) S.max = r.ms;
+        }
+        paint();
+        return step();
+      });
+    }
+    return step();
+  }
+
+  goEl.addEventListener('click', function(){
+    if (S && S.running){ S.aborted = true; goEl.disabled = true; goEl.textContent = 'بيوقف…'; el.prog.textContent = 'بيوقف…'; return; }
+    start();
+  });
+})();
+</script>
+</body>
+</html>
